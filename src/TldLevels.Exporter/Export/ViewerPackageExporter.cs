@@ -56,7 +56,8 @@ public static class ViewerPackageExporter
 		string packageDirectory,
 		float cellSize,
 		bool includeAllLods,
-		IReadOnlyList<string>? includes = null)
+		IReadOnlyList<string>? includes = null,
+		string? name = null)
 	{
 		if (cellSize <= 0f)
 		{
@@ -203,7 +204,8 @@ public static class ViewerPackageExporter
 			focusMax,
 			sharedAssets.Values,
 			cells.Values,
-			includes ?? []);
+			includes ?? [],
+			name);
 
 		WriteMaterials(Path.Combine(tempDirectory, "materials.json"), materialNames);
 
@@ -976,12 +978,16 @@ public static class ViewerPackageExporter
 		Vector3 focusMax,
 		IEnumerable<SharedAsset> assets,
 		IEnumerable<PackageCell> cells,
-		IReadOnlyList<string> includes)
+		IReadOnlyList<string> includes,
+		string? name)
 	{
 		var manifest = new
 		{
 			formatVersion = 2,
 			level = Path.GetFileNameWithoutExtension(packageName),
+			// In-game display name from the LocalizedSceneNames table, when the
+			// level has one; null for levels that are only known by file name.
+			name,
 			// Base scenes copied into this package (design overlays); empty for
 			// a package that only holds its own level.
 			includes = includes.ToArray(),

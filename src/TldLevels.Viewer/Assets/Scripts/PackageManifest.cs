@@ -18,6 +18,13 @@ namespace TldLevels.Viewer
         public string level;
 
         /// <summary>
+        /// In-game display name from the game's LocalizedSceneNames table,
+        /// for example "Upper Dam" for level111. Empty or null for levels
+        /// that are only known by file name.
+        /// </summary>
+        public string name;
+
+        /// <summary>
         /// Base scenes copied into this package. Empty for a package that only
         /// holds its own level; a design variant lists the art scene it was
         /// built from, for example <c>["level111"]</c>.

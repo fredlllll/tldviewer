@@ -43,6 +43,7 @@ public static class ManifestWriter
 		{
 			id = result.Level.Id,
 			scene = result.Level.SceneName,
+			name = result.Level.Name,
 			source = result.Level.SourcePath,
 			sourceBytes = result.Level.SizeBytes,
 			package = Relative(outputDirectory, result.PackagePath),
@@ -81,12 +82,13 @@ public static class ManifestWriter
 	private static string BuildCsv(string outputDirectory, IReadOnlyList<LevelResult> results)
 	{
 		StringBuilder builder = new();
-		builder.AppendLine("id,scene,status,bytes,cells,instances,assets,triangles,lods,exportSeconds,package,includes,warnings");
+		builder.AppendLine("id,scene,name,status,bytes,cells,instances,assets,triangles,lods,exportSeconds,package,includes,warnings");
 
 		foreach (LevelResult result in results)
 		{
 			builder.Append(result.Level.Id.ToString(CultureInfo.InvariantCulture)).Append(',');
 			builder.Append(Escape(result.Level.SceneName)).Append(',');
+			builder.Append(Escape(result.Level.Name)).Append(',');
 			builder.Append(Escape(result.Status)).Append(',');
 			builder.Append(result.Bytes.ToString(CultureInfo.InvariantCulture)).Append(',');
 			builder.Append(result.Cells.ToString(CultureInfo.InvariantCulture)).Append(',');

@@ -158,6 +158,7 @@ public sealed class LevelLoader : MonoBehaviour
                 {
                     Id = id,
                     SceneName = name,
+                    Name = LevelNames.For(id) ?? string.Empty,
                     SourcePath = file,
                     SizeBytes = new FileInfo(file).Length,
                 });
@@ -434,7 +435,10 @@ public sealed class LevelLoader : MonoBehaviour
             string includes = manifest.includes is { Length: > 0 }
                 ? $" + {string.Join(" + ", manifest.includes)}"
                 : string.Empty;
-            status = $"Streaming {manifest.level}{includes} ({manifest.cells.Length} cells). Use F to reframe.";
+            string levelLabel = !string.IsNullOrEmpty(manifest.name) && manifest.name != manifest.level
+                ? $"{manifest.name} ({manifest.level})"
+                : manifest.level;
+            status = $"Streaming {levelLabel}{includes} ({manifest.cells.Length} cells). Use F to reframe.";
         }
         catch (Exception exception)
         {

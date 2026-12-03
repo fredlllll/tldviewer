@@ -373,7 +373,8 @@ public sealed class ExportRunner
 				packagePath,
 				_options.CellSize,
 				includeAllLods: true,
-				includes);
+				includes,
+				level.Name);
 			watch.Stop();
 
 			if (result is not null)
