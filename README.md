@@ -5,9 +5,10 @@ cell packages: cell-local meshes, per-instance transforms, and a content-address
 shared asset/texture library.
 
 The heavy lifting is done by [AssetRipper](https://github.com/AssetRipper/AssetRipper)
-2.0.0, vendored as a git submodule **based on tag `2.0.0` plus local patches**
-(draw-mesh extraction for viewer packages and a couple of material fixes) and
-called in-process through its typed API. Only viewer packages and their shared
+2.0.0, vendored as a git submodule from the
+[TLD fork](https://github.com/fredlllll/AssetRipper) (`tld` branch, based on tag
+`2.0.0` with local changes for draw-mesh extraction and a couple of material
+fixes) and called in-process through its typed API. Only viewer packages and their shared
 asset library are produced — no whole-level GLB, no preview images, no Unity
 project, no PNG texture dump, no per-mesh GLB files.
 
@@ -17,7 +18,7 @@ project, no PNG texture dump, no per-mesh GLB files.
 |---|---|
 | OS | Windows (paths are tuned for the VirtualBox shares `Z:` and `Y:`) |
 | SDK | .NET 10 SDK |
-| Git | on `PATH`; the build applies `vendor/AssetRipper.patch` with `git apply` |
+| Git | on `PATH`; needed for `git submodule update` |
 | Viewer (optional) | Unity 6 (tested with 6000.3.21f1) |
 | Game | The Long Dark with Wintermute installed, campaign data at `\\VBoxSvr\TheLongDark\tld_dlc\wintermute\tld_Data` |
 
@@ -26,7 +27,7 @@ project, no PNG texture dump, no per-mesh GLB files.
 ```
 src/TldLevels.Exporter/   the CLI (C#)
 src/TldLevels.Viewer/     Unity desktop viewer for viewer packages
-vendor/AssetRipper/       git submodule, tag 2.0.0
+vendor/AssetRipper/       git submodule, TLD fork branch `tld` (base tag 2.0.0)
 ```
 
 Generated files are written **outside the repository**, by default to
@@ -56,10 +57,9 @@ If you already cloned without submodules:
 git submodule update --init --recursive
 ```
 
-The build applies `vendor/AssetRipper.patch` to the submodule automatically, so
-there is no separate bootstrap step. See [PATCHES.md](PATCHES.md) for what the
-patch contains and how to refresh it when AssetRipper is updated. The build
-leaves the submodule's working tree patched, which is expected and harmless.
+No separate bootstrap step is needed: the submodule already contains the
+TLD changes. See [PATCHES.md](PATCHES.md) for what changed relative to
+AssetRipper 2.0.0 and how to refresh the fork when AssetRipper is updated.
 
 ## Run
 

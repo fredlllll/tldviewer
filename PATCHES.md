@@ -2,44 +2,38 @@
 
 | | |
 |---|---|
-| Repository | https://github.com/AssetRipper/AssetRipper |
+| Upstream | https://github.com/AssetRipper/AssetRipper |
+| Fork | https://github.com/fredlllll/AssetRipper |
+| Branch | `tld` |
+| Base | tag `2.0.0` = `1ac666f47d8e9dedf96afb0b914c70d7656151ea` |
 | Path | `vendor/AssetRipper` (git submodule) |
-| Pin | tag `2.0.0` = `1ac666f47d8e9dedf96afb0b914c70d7656151ea` |
-| Local changes | `vendor/AssetRipper.patch` |
 
-The submodule is pinned to the **upstream 2.0.0 tag**, which exists on the
-AssetRipper remote, so a fresh clone can always fetch it:
+The submodule is pinned to the `tld` branch of the fork, which carries the
+TLD-specific changes as ordinary commits on top of upstream 2.0.0. A fresh clone
+only needs the submodule:
 
 ```powershell
 git submodule update --init --recursive
 ```
 
-The exporter still needs a set of TLD-specific changes on top of 2.0.0. They
-used to be local commits inside `vendor/AssetRipper`, which only existed on the
-machine that made them, so a fresh clone failed with
-`upload-pack: not our ref`. They are now a single patch,
-`vendor/AssetRipper.patch`, which `TldLevels.Exporter.csproj` applies
-automatically before it builds the referenced AssetRipper projects. The target
-is idempotent: if the patch is already applied, nothing happens.
+No patch file or apply step is involved; the submodule working tree stays
+clean.
 
-## Changes in the patch
+## Changes relative to 2.0.0
 
-| Commit | Change |
-|---|---|
-| `3e805821f` | Skip lower LODs and shadow meshes in scene exports |
-| `90dc98874` | Skip impostor meshes in scene exports |
-| `9fce0196e` | Skip collision helpers in visualization exports |
-| `72000b157` | Deduplicate overlapping meshes and fix terrain axes |
-| `b7af06d23` | Prefer final occurrence of duplicate placements |
-| `e7b7a8fc1` | Use tolerant placement matching for deduplication |
-| `f8939bb78` | Deduplicate duplicate prefab roots |
-| `c52844ed3` | Deduplicate by transformed mesh centers |
-| `d933185e9` | Match hierarchy composition for duplicate detection |
-| `6166a98cc` | Use object origins for duplicate detection |
-| `d317fef86` | Remove experimental duplicate placement filtering |
-| `5d8d346f2` | Avoid vertex colors on rock cliff 09 |
-| `9d6e68fce` | Expose scene draw meshes for viewer packages |
-| `1ef5f5d4a` | Honour the caller's `includeAllLods` flag when collecting draw meshes |
+The fork has a single commit on top of the upstream tag, `Add TLD exporter
+changes`. It is the squashed result of the changes previously kept in
+`vendor/AssetRipper.patch`:
+
+- Skip lower LODs, shadow meshes, impostor meshes and collision helpers in
+  scene exports.
+- Deduplication improvements for overlapping meshes and duplicate placements.
+- Fix terrain axes in `GlbTerrainBuilder`.
+- Avoid vertex colors on rock cliff 09.
+- Expose scene draw meshes for viewer packages via `GlbLevelBuilder.BuildDrawMeshes`
+  and `GlbDrawMesh`.
+- Honour the caller's `includeAllLods` flag when collecting draw meshes instead
+  of the static `GlbLevelBuilder.IncludeAllLods` property.
 
 The last two are what the exporter calls. `ShouldSkipForVisualization` read the
 static `IncludeAllLods` property, which the exporter no longer sets, so package
@@ -50,16 +44,21 @@ built from.
 
 ## Updating
 
-1. Check out the new AssetRipper tag in the submodule (`git -C vendor/AssetRipper
-   fetch --tags` first).
-2. Re-apply the old patch, resolve, then `git -C vendor/AssetRipper diff` against
-   the pristine tag to regenerate `vendor/AssetRipper.patch`.
-3. Update the pin (`git add vendor/AssetRipper`) and the table above.
+1. Fetch the new upstream tag in the submodule and rebase the `tld` branch onto
+   it, resolving conflicts:
 
-`dotnet build` leaves the submodule working tree patched. That is expected; it
-shows up as `modified: vendor/AssetRipper (modified content)` until you run
-`git -C vendor/AssetRipper checkout -- .` (or `git submodule update`), after
-which the next build patches it again.
+   ```powershell
+   git -C vendor/AssetRipper fetch upstream --tags
+   git -C vendor/AssetRipper rebase <new-upstream-tag>
+   ```
+
+2. Push the rebased branch to the fork.
+3. Update the pin (`git add vendor/AssetRipper`) and the table above
+   (including the new base tag).
+
+If the fork's `origin` doesn't exist locally, add it with
+`git -C vendor/AssetRipper remote add origin https://github.com/fredlllll/AssetRipper.git`;
+the upstream repository is kept as `upstream`.
 
 ## If `vendor/AssetRipper` is empty
 
