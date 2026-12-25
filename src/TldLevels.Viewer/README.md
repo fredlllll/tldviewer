@@ -34,7 +34,12 @@ its source size and whether a package already exists:
 
 The size is the source `levelN` file size. Conversion cost grows with it
 (roughly half a minute of loader overhead plus several seconds per MB). The
-**Filter** field narrows the list by name.
+**Filter** field narrows the list by `levelN` and by the in-game display name.
+
+An exported package's display name comes from the `name` field in its
+`manifest.json` (for example `Mystery Lake` for `level111`). The viewer does not
+hardcode names; a level without a package, or a package whose manifest has no
+`name`, is listed by its `levelN` file name until it is exported.
 
 The viewer auto-detects a Release or Debug build of the exporter in
 `src/TldLevels.Exporter/bin`, falling back to `dotnet run` on the project file.
@@ -122,7 +127,7 @@ reference the same meshes and textures:
     assets/<id>.bin
     textures/<sha256>.png   unique textures, shared by every level
   level1.viewer/
-    manifest.json           formatVersion 2, shared root, assets and cells
+    manifest.json           formatVersion 2, display name, shared root, assets and cells
     materials.json          material names used by the level
     cells/x-1_z0/lod0.gltf
     cells/x-1_z0/lod0.bin

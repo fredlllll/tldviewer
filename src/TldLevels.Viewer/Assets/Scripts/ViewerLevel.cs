@@ -10,8 +10,8 @@ public sealed class ViewerLevel
     public string SceneName;
 
     /// <summary>
-    /// In-game display name from the LocalizedSceneNames table, when the
-    /// level has one ("Upper Dam" for level111); empty when unknown.
+    /// In-game display name from the package manifest ("Mystery Lake" for
+    /// level111); empty when no exported package provides one.
     /// </summary>
     public string Name = string.Empty;
 

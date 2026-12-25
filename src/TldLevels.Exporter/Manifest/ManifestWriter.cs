@@ -88,7 +88,7 @@ public static class ManifestWriter
 		{
 			builder.Append(result.Level.Id.ToString(CultureInfo.InvariantCulture)).Append(',');
 			builder.Append(Escape(result.Level.SceneName)).Append(',');
-			builder.Append(Escape(result.Level.Name)).Append(',');
+			builder.Append(Escape(result.Level.Name ?? string.Empty)).Append(',');
 			builder.Append(Escape(result.Status)).Append(',');
 			builder.Append(result.Bytes.ToString(CultureInfo.InvariantCulture)).Append(',');
 			builder.Append(result.Cells.ToString(CultureInfo.InvariantCulture)).Append(',');

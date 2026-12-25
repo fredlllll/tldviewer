@@ -154,13 +154,19 @@ public sealed class LevelLoader : MonoBehaviour
                 if (!int.TryParse(idText, out int id))
                     continue;
 
+                string packageDirectory = Path.Combine(exportFolder, name + ".viewer");
+                bool isExported = File.Exists(Path.Combine(packageDirectory, "manifest.json"));
+                string displayName = isExported && PackageManifest.TryReadName(packageDirectory, out string manifestName)
+                    ? manifestName
+                    : string.Empty;
                 levels.Add(new ViewerLevel
                 {
                     Id = id,
                     SceneName = name,
-                    Name = LevelNames.For(id) ?? string.Empty,
+                    Name = displayName,
                     SourcePath = file,
                     SizeBytes = new FileInfo(file).Length,
+                    Exported = isExported,
                 });
             }
         }
@@ -174,10 +180,6 @@ public sealed class LevelLoader : MonoBehaviour
         }
 
         levels.Sort((a, b) => a.Id.CompareTo(b.Id));
-        foreach (ViewerLevel level in levels)
-        {
-            level.Exported = File.Exists(Path.Combine(exportFolder, level.SceneName + ".viewer", "manifest.json"));
-        }
 
         int exported = levels.Count(level => level.Exported);
         status = levels.Count == 0
@@ -302,17 +304,21 @@ public sealed class LevelLoader : MonoBehaviour
         SetBusy(true);
         try
         {
+            string packagePath = Path.Combine(exportFolder, level.SceneName + ".viewer");
             if (!level.Exported)
             {
                 if (!await ConvertLevelAsync(level))
                     return;
 
                 level.Exported = true;
-                status = $"Converted {level.SceneName}.";
+                if (PackageManifest.TryReadName(packagePath, out string manifestName))
+                    level.Name = manifestName;
+                status = level.Name.Length > 0
+                    ? $"Converted {level.SceneName} ({level.Name})."
+                    : $"Converted {level.SceneName}.";
                 RebuildLevelList();
             }
 
-            string packagePath = Path.Combine(exportFolder, level.SceneName + ".viewer");
             ui.PackagePath = packagePath;
             LoadPackage(packagePath);
         }

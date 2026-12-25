@@ -115,6 +115,14 @@ If the tool ever needs to stay non-GPL, switch to route A (prebuilt exe as a sep
 - Skip `level0` (menu) by default.
 - Treat every level file equally; small files can still contain a few props.
 - Optional explicit selection: `--levels 9`, `--levels 2-40,76,120`.
+- Resolve each level's in-game display name from the installed game data:
+  `globalgamemanagers` build settings maps build index N (the `levelN` file) to
+  a Unity scene name; the `LocalizedSceneNames` table in `resources.assets`
+  maps scene names to localization keys; the `Localization` tables in
+  `resources.assets` map keys to English display names. Variants (`_STORY`,
+  `_MISSION`, `_Light`, `-GP...`) inherit their base scene's name. Unresolved
+  scenes (menus, cinematics, helper scenes) have no display name (`null`), and
+  the `levelN` file name remains the fallback. Nothing is hardcoded per level.
 
 ### 6.2 Load + export
 
@@ -200,6 +208,7 @@ per-level counts (cells, instances, assets, triangles, LODs) in the run
     {
       "id": 1,
       "scene": "level1",
+      "name": null,
       "source": "Z:\\tld_dlc\\wintermute\\tld_Data\\level1",
       "sourceBytes": 1234567,
       "package": "level1.viewer",
@@ -249,7 +258,7 @@ content-addressed into a shared library at the output root:
     assets/<id>.bin
     textures/<sha256>.png   unique textures, shared by every level
   levelN.viewer/
-    manifest.json           formatVersion 2, shared root, assets and cells
+    manifest.json           formatVersion 2, display name, shared root, assets and cells
     materials.json          material names used by the level
     cells/x-1_z0/lod0.gltf
     cells/x-1_z0/lod0.bin

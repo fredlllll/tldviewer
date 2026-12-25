@@ -4,20 +4,21 @@ using System.Text.RegularExpressions;
 namespace TldLevels.Exporter.Levels;
 
 /// <summary>A serialized Unity level file such as <c>level9</c>.</summary>
-public sealed record LevelEntry(int Id, string SceneName, string Name, string SourcePath, long SizeBytes);
+public sealed record LevelEntry(int Id, string SceneName, string? Name, string SourcePath, long SizeBytes);
 
 public static partial class LevelCatalog
 {
 	[GeneratedRegex(@"^level(\d+)$", RegexOptions.CultureInvariant)]
 	private static partial Regex LevelFilePattern();
 
-	public static IReadOnlyList<LevelEntry> Discover(string inputDirectory, string? levelSpec)
+	public static IReadOnlyList<LevelEntry> Discover(string inputDirectory, string? levelSpec, SceneNames? sceneNames = null)
 	{
 		if (!Directory.Exists(inputDirectory))
 		{
 			throw new DirectoryNotFoundException($"Input directory not found: {inputDirectory}");
 		}
 
+		sceneNames ??= SceneNames.Load(inputDirectory);
 		HashSet<int>? selected = ParseSpec(levelSpec);
 		bool includeMenuLevel = selected?.Contains(0) == true;
 
@@ -43,7 +44,7 @@ public static partial class LevelCatalog
 			}
 
 			long size = new FileInfo(file).Length;
-			levels.Add(new LevelEntry(id, name, SceneNames.NameFor(id) ?? name, file, size));
+			levels.Add(new LevelEntry(id, name, sceneNames.NameFor(id), file, size));
 		}
 
 		levels.Sort(static (a, b) => a.Id.CompareTo(b.Id));

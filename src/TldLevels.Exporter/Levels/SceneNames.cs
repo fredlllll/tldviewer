@@ -1,244 +1,333 @@
+using System.Buffers.Binary;
+using System.Text;
+using AssetRipper.IO.Files.SerializedFiles;
+using AssetRipper.IO.Files.SerializedFiles.Parser;
+using AssetRipper.IO.Files.Streams.Smart;
+
 namespace TldLevels.Exporter.Levels;
 
 /// <summary>
-/// In-game display names for levels. A level file is named <c>levelN</c>,
-/// while the game's <c>LocalizedSceneNames</c> table lists the 214 real
-/// scene names (see <see cref="All"/>); the table's N-th entry is generally a
-/// different scene, so the mapping is explicit for the levels that have one.
-/// Levels without an entry fall back to their file name.
+/// In-game display names for level files, read from the game's own installed
+/// data instead of a hardcoded table.
+/// <para>
+/// Unity build settings in <c>globalgamemanagers</c> list scenes in build
+/// order; since Unity 5.3 the <c>levelN</c> file is build index N. The
+/// <c>LocalizedSceneNames</c> asset in <c>resources.assets</c> maps each scene
+/// name to a localization key, and the <c>Localization</c> asset tables map
+/// those keys to localized strings. English is the first language column.
+/// </para>
+/// <para>
+/// Variants such as <c>_STORY</c>, <c>_MISSION</c>, <c>_Light</c> or
+/// <c>-GP...</c> inherit the display name of their base scene. Scenes with no
+/// entry (menus, cinematics, helper scenes) have no display name; callers fall
+/// back to the level file name.
+/// </para>
 /// </summary>
-public static class SceneNames
+public sealed class SceneNames
 {
-	private static readonly Dictionary<int, string> LevelNames = new()
+	private const short BuildSettingsClassId = 141;
+	private const short MonoBehaviourClassId = 114;
+	private const int MonoBehaviourHeaderSize = 28;
+	private const int MaxStringTableEntries = 1_000_000;
+
+	private static readonly string[] VariantSuffixes = ["_STORY", "_MISSION", "_Light"];
+
+	private readonly Dictionary<int, string> _byLevel;
+
+	private SceneNames(Dictionary<int, string> byLevel)
 	{
-		[108] = "Pleasant Valley",
-		[109] = "Mountain Town",
-		[110] = "Mountain Lake",
-		[111] = "Upper Dam",
-		[112] = "Mountain Town Bridge",
-		[113] = "Coastal Highway",
-		[114] = "Pleasant Valley",
-		[115] = "Coastal Highway",
-	};
+		_byLevel = byLevel;
+	}
 
 	/// <summary>The in-game display name of a level, or null when unknown.</summary>
-	public static string? NameFor(int levelId) => LevelNames.GetValueOrDefault(levelId);
+	public string? NameFor(int levelId) => _byLevel.GetValueOrDefault(levelId);
 
-	public static readonly string[] All =
+	public static SceneNames Load(string inputDirectory)
 	{
-		"Boot",
-		"Empty",
-		"MainMenu",
-		"BankA",
-		"ChurchB",
-		"ConvenienceStoreA",
-		"DamTrailerB",
-		"FarmHouseB",
-		"GreyMothersHouseA",
-		"HuntingLodgeA",
-		"LoneLakeCabinA",
-		"MaintenanceShedA",
-		"MiltonHouseA",
-		"MiltonHouseC",
-		"MiltonHouseD",
-		"MiltonHouseF1",
-		"MiltonHouseF2",
-		"MiltonHouseF3",
-		"MiltonHouseG",
-		"MiltonHouseH1",
-		"MiltonHouseH2",
-		"MiltonHouseH3",
-		"MiltonTrailerB",
-		"MountainTownCaveA",
-		"MountainTownCaveB",
-		"PostOfficeA",
-		"PrepperCacheAurora",
-		"PrepperCacheHank",
-		"MountainTownRegion",
-		"TracksRegion",
-		"Gym_gear_indoors",
-		"Gym_gear_outdoors",
-		"BarnHouseA",
-		"CampOffice",
-		"CaveB",
-		"CaveC",
-		"CaveD",
-		"CoastalHouseA",
-		"CoastalHouseB",
-		"CoastalHouseC",
-		"CoastalHouseD",
-		"CoastalHouseE",
-		"CoastalHouseF",
-		"CoastalHouseG",
-		"CoastalHouseH",
-		"Dam",
-		"FarmHouseA",
-		"FarmHouseABasement",
-		"FishingCabinA",
-		"FishingCabinB",
-		"FishingCabinC",
-		"FishingCabinD",
-		"HouseBasementC",
-		"HouseBasementE",
-		"HouseBasementF",
-		"HouseBasementPV",
-		"LakeCabinA",
-		"LakeCabinB",
-		"LakeCabinC",
-		"LakeCabinD",
-		"LakeCabinE",
-		"LakeCabinF",
-		"LighthouseA",
-		"MountainCaveA",
-		"MountainCaveB",
-		"PrepperCacheA",
-		"PrepperCacheB",
-		"PrepperCacheC",
-		"PrepperCacheD",
-		"PrepperCacheE",
-		"PrepperCacheEmpty",
-		"PrepperCacheF",
-		"QuonsetGasStation",
-		"RadioControlHut",
-		"RuralStoreA",
-		"SafeHouseA",
-		"TrailerA",
-		"TrailerB",
-		"TrailerC",
-		"TrailerD",
-		"TrailerSShape",
-		"WhalingMine",
-		"WhalingShipA",
-		"WhalingWarehouseA",
-		"CoastalRegion",
-		"CrashMountainRegion",
-		"DamCaveTransitionZone",
-		"DamRiverTransitionZoneB",
-		"DamTransitionZone",
-		"HighwayMineTransitionZone",
-		"HighwayTransitionZone",
-		"LakeRegion",
-		"MarshRegion",
-		"MineTransitionZone",
-		"RavineTransitionZone",
-		"RuralRegion",
-		"WhalingStationRegion",
-		"TransitionMLtoCH",
-		"TransitionMLtoPV",
-		"TransitionCHtoPV",
-		"TransitionCHtoDP",
-		"IceCaveA",
-		"RiverValleyRegion",
-		"IceCaveC",
-		"IceCaveB",
-		"RiverValleyTransitionCave",
-		"Hangar",
-		"BearCave",
-		"CommunityHallA",
-		"MollyHouse",
-		"MollyHouseBasement",
-		"BarnHouseB",
-		"DraftDodgeCabinA",
-		"ChurchC",
-		"PrepperCacheEmptyB",
-		"PrepperCacheEmptyC",
-		"Thompson_GasStation_StoreA",
-		"Ep3OpeningCine",
-		"MotelOfficeA",
-		"MotelRoomClusterA",
-		"CanneryRegion",
-		"CanneryMarshTransitionCave",
-		"WoodCabinA",
-		"WoodCabinC",
-		"Jim_testScene01",
-		"MaintenanceShedB",
-		"RadioControlHutB",
-		"TrailerSShapeB",
-		"GreyMothersHouseA_DialogueTest",
-		"CanneryTrailerA",
-		"Gym_techart_outdoors",
-		"Gym_techart_outdoors_notrees",
-		"OutdoorGymTestBuilding",
-		"BlackrockInteriorA",
-		"RadioTelescopeInteriorA",
-		"RadioTelescopeRegion",
-		"BlackrockRegion",
-		"BlackrockRegion_STORY-GP2and3",
-		"BlackrockRegion_STORY-GP4",
-		"BlackrockRegion_STORY-GP7and9",
-		"RadioControlHutC",
-		"BlackrockRegion_PRISONBUILDINGS",
-		"EP4_Mines",
-		"BlackrockRegion_STORY-AVALANCHE",
-		"BlackrockSteamTunnelsA",
-		"BlackrockPowerplantA",
-		"BlackrockMineA",
-		"AshCanyonRegion",
-		"AshCaveA",
-		"AshCaveB",
-		"AshCanyonRegion_UpperValley",
-		"AshCanyonRegion_WestPassage",
-		"AshCanyonRegion_WestRidge",
-		"AshCanyonRegion_NorthRidge",
-		"AshCanyonRegion_MineEntrance",
-		"AshCanyonRegion_LowerValley",
-		"AshCanyonRegion_EastRidge",
-		"AshCanyonRegion_CentralPeak",
-		"AshWoodCabinA",
-		"WoodCabinB",
-		"AshMine",
-		"AshCabinF",
-		"AshCabinD",
-		"BlackRockTrailerB",
-		"BlackrockEP4Cine13",
-		"BlackrockEP4Prologue",
-		"BlackrockPrisonZone",
-		"BlackrockPrisonSurvivalZone",
-		"BlackrockInteriorASurvival",
-		"BlackrockSteamTunnelsASurvival",
-		"BlackrockTransitionZone",
-		"CanyonRoadTransitionZone",
-		"CanyonRoadCave",
-		"BlackrockCaveA",
-		"BlackrockRegion_WILDLIFE",
-		"ed60bd5eff0a9844caaf2381fd6bb35f",
-		"TrailerE",
-		"BlackrockFootHillsRegion",
-		"BlackrockFoothillsTrailerA",
-		"BlackrockFoothillsTrailerB",
-		"CargoShipHold",
-		"CargoShipINTSuperStructure",
-		"CoastalHouseFPMills",
-		"CoastalHouseFPMills02",
-		"CoastalHouseFPMills03",
-		"Coop",
-		"CoopersBlind",
-		"DesperationBayRegion",
-		"EP5SuzukiBunker",
-		"FishingCabinF",
-		"JanesHouse",
-		"LakeCabinDespBayA",
-		"LakeCabinDespBayB",
-		"LakeCabinPWildsA",
-		"LakeCabinPWildsB",
-		"LakeCabinPWildsC",
-		"LighthouseB",
-		"MedicalClinicINT",
-		"MountainCabinA",
-		"PerseveranceMillsRegion",
-		"PerseveranceWildsRegion",
-		"PMillsConstablesOffice",
-		"PMillsRadioHut",
-		"PMillsToDespBayCave",
-		"RailwayJourneyRegion",
-		"SubStationA",
-		"SubStationB",
-		"SubStationC",
-		"SuzukiFacilityTunerRoom",
-		"SuzukiGeothermalRegion",
-		"SuzukiRadioTelescopeFacility",
-		"SuzukiRegion",
-		"TelescopeMine",
-		"TrainMaintenance"
-	};
+		string buildSettingsPath = Path.Combine(inputDirectory, "globalgamemanagers");
+		string resourcesPath = Path.Combine(inputDirectory, "resources.assets");
+
+		IReadOnlyList<string> scenes = ReadBuildScenes(buildSettingsPath);
+		(Dictionary<string, string> sceneKeys, Dictionary<string, string> localized) = ReadLocalization(resourcesPath);
+
+		Dictionary<int, string> names = [];
+		for (int levelId = 0; levelId < scenes.Count; levelId++)
+		{
+			string? name = ResolveName(scenes[levelId], sceneKeys, localized);
+			if (name is not null)
+			{
+				names[levelId] = name;
+			}
+		}
+
+		return new SceneNames(names);
+	}
+
+	private static IReadOnlyList<string> ReadBuildScenes(string path)
+	{
+		SerializedFile file = LoadSerializedFile(path);
+		ObjectInfo? buildSettings = null;
+		foreach (ObjectInfo candidate in file.Objects)
+		{
+			if (candidate.ClassID == BuildSettingsClassId)
+			{
+				buildSettings = candidate;
+				break;
+			}
+		}
+
+		if (buildSettings is null)
+		{
+			throw new InvalidDataException($"No BuildSettings object found in {path}.");
+		}
+
+		byte[] data = buildSettings.Value.ObjectData;
+		int position = 0;
+		int count = ReadCount(data, ref position, path);
+		List<string> scenes = new(count);
+		for (int i = 0; i < count; i++)
+		{
+			string scenePath = ReadString(data, ref position, path);
+			scenes.Add(Path.GetFileNameWithoutExtension(scenePath));
+		}
+
+		return scenes;
+	}
+
+	private static (Dictionary<string, string> SceneKeys, Dictionary<string, string> Localized) ReadLocalization(string path)
+	{
+		SerializedFile file = LoadSerializedFile(path);
+		Dictionary<string, string> sceneKeys = new(StringComparer.OrdinalIgnoreCase);
+		Dictionary<string, string> localized = new(StringComparer.Ordinal);
+
+		foreach (ObjectInfo candidate in file.Objects)
+		{
+			if (candidate.ClassID != MonoBehaviourClassId)
+			{
+				continue;
+			}
+
+			byte[] data = candidate.ObjectData;
+			if (data.Length < MonoBehaviourHeaderSize + 4)
+			{
+				continue;
+			}
+
+			string name;
+			int position = MonoBehaviourHeaderSize;
+			try
+			{
+				name = ReadString(data, ref position, path);
+			}
+			catch (InvalidDataException)
+			{
+				continue;
+			}
+
+			if (name.Equals("LocalizedSceneNames", StringComparison.Ordinal))
+			{
+				ReadSceneNameTable(data, ref position, path, sceneKeys);
+			}
+			else if (name.Equals("Localization", StringComparison.Ordinal)
+				|| name.StartsWith("Localization_OverflowData_", StringComparison.Ordinal))
+			{
+				ReadLocalizationTable(data, ref position, path, localized);
+			}
+		}
+
+		if (sceneKeys.Count == 0)
+		{
+			throw new InvalidDataException($"No LocalizedSceneNames table found in {path}.");
+		}
+
+		if (localized.Count == 0)
+		{
+			throw new InvalidDataException($"No Localization table found in {path}.");
+		}
+
+		return (sceneKeys, localized);
+	}
+
+	private static void ReadSceneNameTable(
+		byte[] data,
+		ref int position,
+		string path,
+		Dictionary<string, string> sceneKeys)
+	{
+		int count = ReadCount(data, ref position, path);
+		for (int i = 0; i < count; i++)
+		{
+			string scene = ReadString(data, ref position, path);
+			string key = ReadString(data, ref position, path);
+			_ = ReadString(data, ref position, path);
+			if (scene.Length > 0 && key.Length > 0)
+			{
+				sceneKeys[scene] = key;
+			}
+		}
+	}
+
+	private static void ReadLocalizationTable(
+		byte[] data,
+		ref int position,
+		string path,
+		Dictionary<string, string> localized)
+	{
+		int count = ReadCount(data, ref position, path);
+		for (int i = 0; i < count; i++)
+		{
+			string key = ReadString(data, ref position, path);
+			int valueCount = ReadCount(data, ref position, path);
+			if (valueCount == 0)
+			{
+				continue;
+			}
+
+			string english = ReadString(data, ref position, path).Trim();
+			for (int j = 1; j < valueCount; j++)
+			{
+				_ = ReadString(data, ref position, path);
+			}
+
+			if (key.Length > 0 && english.Length > 0)
+			{
+				localized.TryAdd(key, english);
+			}
+		}
+	}
+
+	private static string? ResolveName(
+		string scene,
+		Dictionary<string, string> sceneKeys,
+		Dictionary<string, string> localized)
+	{
+		string current = scene;
+		while (true)
+		{
+			if (TryResolveExact(current, sceneKeys, localized, out string? name))
+			{
+				return name;
+			}
+
+			int cut = -1;
+			foreach (string suffix in VariantSuffixes)
+			{
+				if (current.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+				{
+					cut = current.Length - suffix.Length;
+					break;
+				}
+			}
+
+			if (cut <= 0)
+			{
+				int dash = current.IndexOf('-');
+				if (dash > 0)
+				{
+					cut = dash;
+				}
+			}
+
+			if (cut <= 0)
+			{
+				break;
+			}
+
+			current = current[..cut];
+		}
+
+		// Some helper variants (for example BlackrockRegion_WILDLIFE or
+		// GreyMothersHouseA_DialogueTest) are not listed verbatim in the scene
+		// table. They still belong to an identifiable base scene.
+		string? baseScene = null;
+		foreach (string known in sceneKeys.Keys)
+		{
+			if (known.Length < scene.Length
+				&& scene.StartsWith(known, StringComparison.OrdinalIgnoreCase)
+				&& (scene[known.Length] == '_' || scene[known.Length] == '-')
+				&& (baseScene is null || known.Length > baseScene.Length))
+			{
+				baseScene = known;
+			}
+		}
+
+		return baseScene is not null && TryResolveExact(baseScene, sceneKeys, localized, out string? fallback)
+			? fallback
+			: null;
+	}
+
+	private static bool TryResolveExact(
+		string scene,
+		Dictionary<string, string> sceneKeys,
+		Dictionary<string, string> localized,
+		out string? name)
+	{
+		if (sceneKeys.TryGetValue(scene, out string? key) && localized.TryGetValue(key, out string? value))
+		{
+			name = value;
+			return true;
+		}
+
+		name = null;
+		return false;
+	}
+
+	private static SerializedFile LoadSerializedFile(string path)
+	{
+		if (!File.Exists(path))
+		{
+			throw new FileNotFoundException($"Game data file not found: {path}", path);
+		}
+
+		// Read the whole file in one request, then parse in memory. AssetRipper's
+		// FromFile seeks to every object separately, which is very slow over the
+		// VirtualBox shared folder for resources.assets' 100k objects.
+		byte[] bytes = File.ReadAllBytes(path);
+		using SmartStream stream = SmartStream.CreateMemory(bytes);
+		return SerializedFileScheme.Default.Read(stream, path, Path.GetFileName(path));
+	}
+
+	private static int ReadCount(byte[] data, ref int position, string path)
+	{
+		int count = ReadInt32(data, ref position, path);
+		if (count < 0 || count > MaxStringTableEntries)
+		{
+			throw new InvalidDataException($"Unexpected element count {count} in {path}.");
+		}
+
+		return count;
+	}
+
+	private static int ReadInt32(byte[] data, ref int position, string path)
+	{
+		if (position < 0 || position > data.Length - 4)
+		{
+			throw new InvalidDataException($"Unexpected end of data in {path}.");
+		}
+
+		int value = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(position, 4));
+		position += 4;
+		return value;
+	}
+
+	private static string ReadString(byte[] data, ref int position, string path)
+	{
+		int length = ReadInt32(data, ref position, path);
+		if (length < 0 || length > data.Length - position)
+		{
+			throw new InvalidDataException($"Invalid string length {length} in {path}.");
+		}
+
+		string value = length == 0
+			? string.Empty
+			: Encoding.UTF8.GetString(data, position, length);
+		position += length;
+		position = (position + 3) & ~3;
+		if (position > data.Length)
+		{
+			throw new InvalidDataException($"String padding extends past the object data in {path}.");
+		}
+
+		return value;
+	}
 }

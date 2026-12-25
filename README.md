@@ -168,6 +168,10 @@ root:
 - All authored Unity LODs (`LOD1`, `LOD2`, …) are kept. Cell-local geometry
   falls back to its closest authored LOD so a coarser cell file never drops
   terrain or LOD0-only objects.
+- `manifest.json` records the level's in-game display `name` when it can be
+  resolved from the game's build settings, `LocalizedSceneNames` table and
+  English localization data; levels without one have `name: null` and are
+  known by their `levelN` file name.
 - `focusMin`/`focusMax` cover the `TerrainDefault` triangles (the playable
   ground), so the viewer can frame the level without the sky shell and distant
   backdrop dominating the bounds.

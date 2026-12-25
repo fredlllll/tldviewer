@@ -18,9 +18,9 @@ namespace TldLevels.Viewer
         public string level;
 
         /// <summary>
-        /// In-game display name from the game's LocalizedSceneNames table,
-        /// for example "Upper Dam" for level111. Empty or null for levels
-        /// that are only known by file name.
+        /// In-game display name resolved by the exporter from the game's
+        /// scene-name and localization tables, for example "Mystery Lake" for
+        /// level111. Null for levels that are only known by file name.
         /// </summary>
         public string name;
 
@@ -51,6 +51,36 @@ namespace TldLevels.Viewer
         public PackageAssetManifest[] assets;
 
         public PackageCellManifest[] cells;
+
+        /// <summary>
+        /// Reads only the display name from a package manifest. List refresh
+        /// uses this instead of parsing every asset and cell entry.
+        /// </summary>
+        public static bool TryReadName(string packageDirectory, out string name)
+        {
+            name = null;
+            string path = Path.Combine(packageDirectory, "manifest.json");
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            try
+            {
+                PackageIdentity identity = JsonUtility.FromJson<PackageIdentity>(File.ReadAllText(path));
+                if (!string.IsNullOrEmpty(identity?.name))
+                {
+                    name = identity.name;
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                // An unreadable manifest is reported when the level is opened.
+            }
+
+            return false;
+        }
 
         public static bool TryLoad(string packageDirectory, out PackageManifest manifest, out string error)
         {
@@ -165,6 +195,14 @@ namespace TldLevels.Viewer
 
         private static bool IsFinite(Vector3 value) =>
             float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
+    }
+
+    [Serializable]
+    public sealed class PackageIdentity
+    {
+        public int formatVersion;
+        public string level;
+        public string name;
     }
 
     [Serializable]

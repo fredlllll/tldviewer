@@ -979,14 +979,14 @@ public static class ViewerPackageExporter
 		IEnumerable<SharedAsset> assets,
 		IEnumerable<PackageCell> cells,
 		IReadOnlyList<string> includes,
-		string? name)
+		string? name = null)
 	{
 		var manifest = new
 		{
 			formatVersion = 2,
 			level = Path.GetFileNameWithoutExtension(packageName),
-			// In-game display name from the LocalizedSceneNames table, when the
-			// level has one; null for levels that are only known by file name.
+			// In-game display name resolved from the game's scene-name and
+			// localization tables; null when only the file name is known.
 			name,
 			// Base scenes copied into this package (design overlays); empty for
 			// a package that only holds its own level.

@@ -35,10 +35,16 @@ internal static class Program
 		IReadOnlyList<LevelEntry> allLevels;
 		try
 		{
-			levels = LevelCatalog.Discover(options.InputDirectory, options.LevelSpec);
-			allLevels = LevelCatalog.Discover(options.InputDirectory, levelSpec: null);
+			if (!Directory.Exists(options.InputDirectory))
+			{
+				throw new DirectoryNotFoundException($"Input directory not found: {options.InputDirectory}");
+			}
+
+			SceneNames sceneNames = SceneNames.Load(options.InputDirectory);
+			levels = LevelCatalog.Discover(options.InputDirectory, options.LevelSpec, sceneNames);
+			allLevels = LevelCatalog.Discover(options.InputDirectory, levelSpec: null, sceneNames);
 		}
-		catch (Exception exception) when (exception is DirectoryNotFoundException or FormatException or IOException or UnauthorizedAccessException)
+		catch (Exception exception) when (exception is DirectoryNotFoundException or FormatException or IOException or InvalidDataException or UnauthorizedAccessException)
 		{
 			Console.Error.WriteLine(exception.Message);
 			return 1;
@@ -129,7 +135,8 @@ internal static class Program
 
 		foreach (LevelEntry level in levels)
 		{
-			Console.WriteLine($"  {level.SceneName,-10} {Megabytes(level.SizeBytes),8:F1} MB");
+			string name = level.Name is null ? string.Empty : $"  {level.Name}";
+			Console.WriteLine($"  {level.SceneName,-10} {Megabytes(level.SizeBytes),8:F1} MB{name}");
 		}
 	}
 
